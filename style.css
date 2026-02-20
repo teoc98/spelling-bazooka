@@ -1,0 +1,95 @@
+/* Make typed text uppercase */
+.uppercase {
+  text-transform: uppercase;
+}
+
+/* Ensure placeholder stays as-is (not uppercase) */
+/* Standard */
+.uppercase::placeholder {
+  text-transform: none;
+}
+
+/* Firefox */
+.uppercase::-moz-placeholder {
+  text-transform: none;
+  opacity: 1;
+}
+
+/* Internet Explorer 10-11 */
+.uppercase:-ms-input-placeholder {
+  text-transform: none;
+}
+
+/* Edge */
+.uppercase::-ms-input-placeholder {
+  text-transform: none;
+}
+
+
+#button-bazooka {
+  width: 75%
+}
+.flip-horizontal {
+  transform: scaleX(-1);
+  display: inline-block;
+  /* preserve layout when animating */
+  transform-origin: center;
+}
+
+.rounded {
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 20px;
+}
+
+.rounded-fade {
+  display: inline-block;
+  overflow: hidden;
+  border-radius: 20px;
+  mask-image: radial-gradient(closest-side, rgba(0,0,0,1) 75%, rgba(0,0,0,0) 100%);
+  -webkit-mask-image: radial-gradient(closest-side, rgba(0,0,0,1) 75%, rgba(0,0,0,0) 100%);
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-position: center;
+}
+
+
+.recoil-btn {
+  --recoil-translate: 6px;       /* backward movement */
+  --recoil-rotate: -6deg;       /* small tilt */
+  --recoil-duration: 180ms;     /* single-shot duration */
+  --recoil-ease: cubic-bezier(.1,.9,.2,1);
+  display: inline-block;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.recoil-btn button:focus {
+  outline: none;
+}
+
+
+.recoil-img {
+  display: block;
+  transform-origin: 50% 60%; /* pivot point; tweak to suit artwork */
+  transition: transform var(--recoil-duration) var(--recoil-ease);
+  will-change: transform;
+}
+
+/* Triggered state: quick kick back + slight rotate */
+.recoil-btn:active .recoil-img,
+.recoil-btn.recoiled .recoil-img {
+  transform: translateX(calc(var(--recoil-translate) * -1))
+             rotate(var(--recoil-rotate));
+  transition-duration: var(--recoil-duration);
+}
+
+/* Return/settle using a softer longer transition for realism */
+.recoil-btn .recoil-img {
+  /* ensure return uses a slightly bouncier timing when released */
+  transition-timing-function: cubic-bezier(.2,.6,.3,1.2);
+  transition-duration: 420ms;
+}

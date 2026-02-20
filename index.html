@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<!-- 
+ * ----------------------------------------------------------------------------
+ * "THE BEER-WARE LICENSE" (Revision 42):
+ * <teoc98> wrote this file. As long as you retain this notice you
+ * can do whatever you want with this stuff. If we meet some day, and you think
+ * this stuff is worth it, you can buy me a beer in return.
+ * ----------------------------------------------------------------------------
+ -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Spelling Bazooka</title>
+    <meta name="description" content="A Spelling Bee hacking tool.">
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.1.1/css/pico.amber.min.css"
+    >
+    <link rel="stylesheet" href="./style.css">
+
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/mask@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <script>
+      async function loadJson(url) {
+      	const response = await fetch(url);
+      	return response.json();
+      }
+
+      async function loadWordlist(url) {
+        if (!url)
+          return [];
+        let text;
+        try {
+          const response = await fetch(url);
+          text = await response.text();
+        }
+        catch {
+          text = "";
+        }
+        return text.split("\n");
+      }
+
+      function findWords(wordlist, centerLetter, outerLetters) {
+        const allRe = new RegExp(`^([${centerLetter}${outerLetters}]|[^\\w])+$`, "i");
+        const validRe = new RegExp(`${centerLetter}`, "i");
+        const pangramRe = new RegExp(outerLetters.split("").map(c => `(?=.*${c})`).join(''), "i");
+        
+        const words = wordlist.map(w => [
+          w,
+          [allRe.test(w), validRe.test(w), pangramRe.test(w)]
+        ]);
+        
+        const pangramWords = words.filter(
+          ([w, [isOther, isValid, isPangram]]) => isOther && isValid && isPangram
+        ).map(
+          ([w, _]) => w
+        );
+        const validWords = words.filter(
+          ([w, [isOther, isValid, isPangram]]) => isOther && isValid && ! isPangram
+        ).map(
+          ([w, _]) => w
+        );
+        const otherWords = words.filter(
+          ([w, [isOther, isValid, isPangram]]) => isOther && ! isValid && ! isPangram
+        ).map(
+          ([w, _]) => w
+        );
+        return [pangramWords, validWords, otherWords];
+      }
+    </script>
+  </head>
+
+  <body>
+    <!-- Header -->
+    <header class="container">
+      <div class="grid">
+        <div>
+          <hgroup>
+            <h1>Spelling Bazooka</h1>
+            <p>A Spelling Bee <s>cheating</s> hacking tool.</p>
+          </hgroup>
+        </div>
+        <div>
+          <button id="button-bazooka" class="recoil-btn">
+            <div class="flip-horizontal">
+            <img
+              id="img-bazooka"
+              src="./assets/bazooka-small.png"
+              alt="bazooka"
+              class="rounded recoil-img"
+            />
+            <div/>
+          </button>
+        </div>
+      </div>
+    </header>
+    <!-- ./ Header -->
+
+    <!-- Main -->
+    <main
+      class="container"
+      x-data="{
+        dictionaries: [], dictKey: 'italian', wordlist: [],
+        centerLetter: '', outerLetters: '',
+        showResults: false, results: [[], [], []]
+      }"
+      x-init="
+        dictionaries = await loadJson('./assets/dictionaries.json');
+        wordlist = await loadWordlist(dictionaries[dictKey].url);
+        $watch('dictKey', value => loadWordlist(dictionaries[value].url).then(x => { wordlist = x; }))
+      "
+    >
+      <section id="dictionary">
+        <h2>Dictionary</h2>
+        <select
+          id="dictionary-select"
+          name="dictionary-select"
+          x-model="dictKey"
+          required
+        >
+          <template x-for="[key, dict] in Object.entries(dictionaries)">
+            <option :value="key" x-text="dict.name"></p>
+          </template>
+        </select>
+        <!-- <small>info</small> -->
+      </section>
+      
+      <section id="letter-set">
+        <h2>Letter set</h2>
+        <div class="grid">
+          <input
+            type="text"
+            x-mask="a"
+            name="center-letter"
+            x-model="centerLetter"
+            class="uppercase"
+            placeholder="Center letter"
+            aria-label="Center letter"
+            required
+          >
+          <input
+            type="text"
+            x-mask="aaaaaa"
+            name="outer-letters"
+            x-model="outerLetters"
+            class="uppercase"
+            placeholder="Outer letters"
+            aria-label="Outer letters"
+            required
+          >
+          <button
+            type="submit"
+            @click="
+              results = findWords(wordlist, centerLetter, outerLetters);
+              showResults = true;
+            "
+          >Go!</button>
+        </div>
+      </section>
+
+      <template x-if="document.location.hash === '#debug'">
+        <section id="debug">
+          <h2>Debug</h2>
+          <p x-text="JSON.stringify(dictionaries)">
+          <p x-text="JSON.stringify(dictKey)">
+            <!-- <p x-text="JSON.stringify(wordlist)"> -->
+          <p x-text="JSON.stringify(centerLetter)">
+          <p x-text="JSON.stringify(outerLetters)">
+        <section>
+      </template>
+
+      <section id="results" x-show="showResults" x-transition>
+        <h2>Results</h2>
+        <div class="grid">
+          <div>
+            <h3>Pangrams</h3>
+            <p x-show="! results[0].length">No pangrams.</p>
+            <ul>
+              <template x-for="word in results[0]">
+                <li x-text="word"></li>
+              </template>
+            </ul>
+          </div>
+          <div>
+            <h3>Valid words</h3>
+            <p x-show="! results[1].length">No other valid words.</p>
+            <ul>
+              <template x-for="word in results[1]">
+                <li x-text="word"></li>
+              </template>
+            </ul>
+          </div>
+          <div>
+            <h3>Other words</h3>
+            <p x-show="! results[2].length">No other words.</p>
+            <ul>
+              <template x-for="word in results[2]">
+                <li x-text="word"></li>
+              </template>
+            </ul>
+          </div>
+        </div>
+      </section>      
+    </main>
+    <!-- ./ Main -->
+
+    <!-- Footer -->
+    <footer class="container">
+      <small>
+        Built with
+        <a href="https://alpinejs.dev/">Alpine</a>
+        +
+        <a href="https://picocss.com">Pico</a>
+        •
+        <a href="https://github.com/teoc98/spelling-bazooka">
+          Source code
+        </a>
+      </small>
+    </footer>
+    <!-- ./ Footer -->
+
+    <!-- Modal example -->
+    <dialog id="modal-example">
+      <article>
+        <header>
+          <button
+            aria-label="Close"
+            rel="prev"
+            data-target="modal-example"
+            onclick="toggleModal(event)"
+          ></button>
+          <h3>Confirm your action!</h3>
+        </header>
+        <p>
+          Cras sit amet maximus risus. Pellentesque sodales odio sit amet augue finibus
+          pellentesque. Nullam finibus risus non semper euismod.
+        </p>
+        <footer>
+          <button
+            role="button"
+            class="secondary"
+            data-target="modal-example"
+            onclick="toggleModal(event)"
+          >
+            Cancel</button
+          ><button autofocus data-target="modal-example" onclick="toggleModal(event)">
+            Confirm
+          </button>
+        </footer>
+      </article>
+    </dialog>
+    <!-- ./ Modal example -->
+
+    <!-- Minimal theme switcher -->
+    <script src="js/minimal-theme-switcher.js"></script>
+
+    <!-- Modal -->
+    <script src="js/modal.js"></script>
+  </body>
+</html>
